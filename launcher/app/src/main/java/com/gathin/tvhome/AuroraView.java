@@ -160,10 +160,10 @@ public class AuroraView extends View {
     protected void onDraw(Canvas canvas) {
         if (!enabled) return;
         long now = SystemClock.uptimeMillis();
-        float secs = animate ? (now - born) / 1000f : 0f;
+        long ms = animate ? now - born : 0;
         boolean fading = false;
         for (Layer layer : layers) {
-            AuroraMotion.mesh(verts, colours, getWidth(), getHeight(), secs, layer.style);
+            AuroraMotion.mesh(verts, colours, getWidth(), getHeight(), ms, layer.style);
             float f = 1f;
             if (layer.fadeStart >= 0) {
                 f = Math.min(1f, (now - layer.fadeStart) / (float) layer.fadeLength);
