@@ -127,10 +127,11 @@ class RootTest(unittest.TestCase):
         # is what read_inputs asks (stat_folder), not `Path.is_dir()`, which on Python 3.14 answers
         # False for this error instead of raising it.
         refused = PermissionError(errno.EACCES, "Permission denied")
+        root = Path("/somebody elses checkout")
         with mock.patch.object(Path, "stat", side_effect=refused):
-            patch, reason = gen_tables.read_inputs(Path("/somebody elses checkout"), None)
+            patch, reason = gen_tables.read_inputs(root, None)
         self.assertIsNone(patch)
-        self.assertIn("/somebody elses checkout", reason)
+        self.assertIn(str(root), reason)
         self.assertIn("Permission denied", reason)
         self.assertIn("Nothing was read or written", reason)
 
@@ -372,6 +373,15 @@ class UnchangedTest(unittest.TestCase):
             self.assertEqual(code, 1, err)
             self.assertIn("Out of date", out)
             self.assertEqual(metadata.read_bytes(), before)
+
+    def test_a_tv_json_with_a_utf8_bom_is_read(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = valid(tmp)
+            metadata = root / "examples" / "tcl-a" / "tv.json"
+            metadata.write_bytes(b"\xef\xbb\xbf" + metadata.read_bytes())
+            code, out, err = run("--root", str(root))
+            self.assertEqual(code, 0, err)
+            self.assertNotIn("not valid JSON", out + err)
 
     def test_a_readable_patch_is_still_applied(self):
         with tempfile.TemporaryDirectory() as tmp:

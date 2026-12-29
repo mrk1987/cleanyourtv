@@ -9,15 +9,15 @@
 
 One owner's notes from a Mac on the same network, reported in
 [#3092](https://github.com/Gathin23/cleanyourtv/issues/3092) by
-[@joaomj](https://github.com/joaomj) between 2026-10-30 and 2026-11-04. This is not a port and not a tested
+[@joaomj](https://github.com/joaomj) between 2026-10-30 and 2026-11-26. This is not a port and not a tested
 list. Nothing in `tools/` speaks webOS: `tools/tv.py` drives `adb`, and this set has no `adb` to
 connect to.
 
 | Field | Observed value |
 |---|---|
 | Retail model | 65NU850BPSA, 65" NANO, 2026 |
-| System | webOS 26, build `11.0.1-8912` |
-| Software version | `43.21.87` (updated from `43.04.24` on 2026-10-30) |
+| System | webOS 26 MR2, build `11.2.0-3219` |
+| Software version | `43.21.87`, read from the TV's system info |
 | Platform id | `HE_DTV_W26N_AFADATAA` |
 | Network | Wi-Fi |
 
@@ -62,6 +62,41 @@ on 2026-11-04:
 This set has no Hands-free Voice setting. Turning off voice information disables voice search.
 A firmware update can reset these switches, so check them again after each update.
 
+## The same switches on a 2019 set
+
+The list above is the 2026 menu. A 2019 set carries the same switches, one level lower, and its General
+page has no System level at all: an owner typed out every path below on an LG 50UM7300AUE (`UM7300`,
+UHD) and reported them in [#2989](https://github.com/Gathin23/cleanyourtv/issues/2989), arriving from
+the guide's `#lg-all` section.
+
+| Step | Path on the 2019 set | What it offers |
+|---|---|---|
+| 1 | Settings → All Settings → General → Additional Settings → Live Plus | Live Plus (ACR) |
+| 2 | Settings → All Settings → General → About This TV → User Agreements | Viewing information, Voice information, Interest-based & Cross-device advertising, Who.Where.What? |
+| 3 | Settings → All Settings → General → Additional Settings → Advertisement | Limit AD Tracking, Reset AD ID |
+| 4 | Settings → All Settings → General → Additional Settings → Home Settings → Home Promotion | Home Promotion |
+| — | Settings → All Settings → General → AI Service | AI Recommendation |
+
+So on this set the agreements sit under **About This TV** rather than on a User Agreements page of
+their own, and Live Plus, Advertisement and Home Promotion share the one **Additional Settings** page;
+AI Recommendation is the only switch under **AI Service**.
+
+These are the owner's paths, not a run of ours: no LG set was tested for this page, and nothing here
+says whether a firmware update puts any of them back. The DNS half below was measured on the 2026 set
+and does not depend on which menu a year's firmware puts the switches in.
+
+## The same switches on a 2025 set
+
+A 2025 set calls one of them something else. An owner of a 65QNED85AQA typed the page behind step 4 of
+the guide's `#lg-2025` section in [#3432](https://github.com/Gathin23/cleanyourtv/issues/3432): it
+offers **Power On Screen** and **Content Recommendation**, where the 2026 set above turns off **Home
+Promotion** and **Content Recommendation**. **Limit AD Tracking** is not on that page; it is a separate
+**Advertisement** entry, which is where he turns it on.
+
+The guide's 2025 section carries the paths to both pages. He typed the item names rather than the path,
+so this page does not add one, and he did not report a Screen Saver Promotion or an AI Recommendations
+entry, so nothing here says a 2025 set has them.
+
 ## AdGuard Home for the TV only
 
 The settings stop collection on the TV. DNS filtering stops the uploads that remain. This set
@@ -90,6 +125,13 @@ when it is resolved from the TV:
 On this set, the global blocklists already blocked `lgsmartad.com`, `ad.lgappstv.com` and `alphonso.tv`,
 so the owner added only the other four as custom rules.
 `ottera.tv` also serves LG's free channels, so blocking it can stop them.
+
+`lgsmartplatform.com` carries more than advertising: on the 2024 set below, LG's billing service and the
+web apps its redirects land on sit under that zone, which is the zone this rule blocks
+([lg-tv-blocklist#45](https://github.com/furkan-bayrak/lg-tv-blocklist/issues/45)). A purchase, or an
+account page that redirects through LG's billing, can fail with the rule in place. If one does, add
+`@@||lgsmartplatform.com^$client='lg-tv'` and see whether the advertising lookups the rule was there for
+come back.
 
 **Keep these resolving**, or add an `@@` exception for the TV if a global list catches them:
 `us.security.lgtvsdp.com` (the clock and service discovery), `lgappstv.com` (Content Store),
@@ -155,6 +197,26 @@ here because without them, the filter depends on the firmware choosing to use it
 On the router used here, the rule form set the source port to `1` by default, so the rule matched
 only packets from port 1 and blocked nothing. Set the source port to any, and leave the TCP flags
 unmarked.
+
+## A 2024 set from another region
+
+A 2024 set reported in [#4832](https://github.com/Gathin23/cleanyourtv/issues/4832) adds two data points:
+an LG OLED77B46LA (B4), webOS 25 `10.3.2-33`, firmware `33.31.75`, in the UAE, on Wi-Fi with its DNS from a
+UniFi gateway over DHCP. One 24-hour window on one gateway, in one region, is all the numbers below are.
+
+**A resolver besides the one from DHCP.** The gateway's flow log over 24 hours in early November 2026,
+taken before the TV was rooted, holds four DNS queries to `8.8.8.8`. Which process sent them is not
+known, and four in a day is not a service resolving everything elsewhere, but this is the case the
+firewall rule above is for: the 2026 set showed no such query, so there the rule is insurance, and here
+there is at least one query it would have dropped.
+
+**Where the 403 on `set_eureka_info` comes from.** The Cast core's config on this set, read with root,
+holds a list of permitted User-Agent strings for its terms and statistics endpoints. That would explain a
+request from anything but the TV's own software being answered with HTTP 403 rather than with an error
+from the settings. Nothing listened on port 8008 on this set, so the request was not tried there, and its
+Cast settings already read `"stats": false`, so the switch the 2026 set could not reach was not in
+question. A set can arrive with the reporting off; which firmware or region decides that, this page
+cannot say.
 
 ## What this report does not establish
 
