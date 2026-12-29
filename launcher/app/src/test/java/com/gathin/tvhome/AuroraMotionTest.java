@@ -16,8 +16,8 @@ public class AuroraMotionTest {
     private static float[] verts = new float[N * 2];
     private static int[] colours = new int[N];
 
-    private static void at(float secs, AuroraMotion.Style style) {
-        AuroraMotion.mesh(verts, colours, W, H, secs, style);
+    private static void at(double secs, AuroraMotion.Style style) {
+        AuroraMotion.mesh(verts, colours, W, H, Math.round(secs * 1000), style);
     }
 
     @Test
@@ -101,5 +101,27 @@ public class AuroraMotionTest {
         at(42f, AuroraMotion.BACK);
         assertArrayEquals(a, verts, 0f);
         assertArrayEquals(c, colours);
+    }
+
+    /** The launcher runs for weeks: the seconds must not lose their fractions as they grow. */
+    @Test
+    public void itMovesAsSmoothlyAfterMonthsAsAtTheStart() {
+        for (AuroraMotion.Style style : new AuroraMotion.Style[]{AuroraMotion.FAR, AuroraMotion.BACK, AuroraMotion.FRONT}) {
+            for (double start : new double[]{100, 27 * 86400.0, 365 * 86400.0}) {
+                at(start, style);
+                for (int f = 1; f <= 200; f++) {   // 10 seconds at 20 frames a second
+                    float[] prev = verts.clone();
+                    int[] before = colours.clone();
+                    at(start + f * 0.05, style);
+                    float most = 0;
+                    int light = 0;
+                    for (int i = 0; i < prev.length; i++) most = Math.max(most, Math.abs(verts[i] - prev[i]));
+                    for (int i = 0; i < N; i++) light = Math.max(light, Math.abs((colours[i] & 0xFF) - (before[i] & 0xFF)));
+                    assertTrue("stood still at " + start + " frame " + f, most > 0.05f);
+                    assertTrue("jumped " + most + " at " + start + " frame " + f, most < 0.006f * W);
+                    assertTrue("flashed " + light + " at " + start + " frame " + f, light < 64);
+                }
+            }
+        }
     }
 }
