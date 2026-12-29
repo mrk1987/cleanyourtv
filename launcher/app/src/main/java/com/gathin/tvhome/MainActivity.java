@@ -1186,6 +1186,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     protected void onResume() {
         super.onResume();
+        BootHomeReceiver.homeShown = true;
         resumed = true;
         inFront = true;
         // A festival that started or ended while Home was in the background: rebuild with or without it.

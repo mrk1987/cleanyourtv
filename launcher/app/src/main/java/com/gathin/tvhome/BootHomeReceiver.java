@@ -13,9 +13,14 @@ import android.os.Looper;
  * BOOT_COMPLETED, and with no channels installed that is a "No channels installed" dialog. On sets where the stock
  * launcher must stay enabled, Home would otherwise also land there first. The short delay lets the firmware's app
  * finish starting, so Home comes up on top of it rather than under it.
+ *
+ * BOOT_COMPLETED goes to one app after the other and can arrive more than a minute late. If Home has been on screen
+ * by then (power_on_home_always opens it first), the user may already be in an app, so nothing is opened.
  */
 public final class BootHomeReceiver extends BroadcastReceiver {
     private static final long DELAY_MS = 3000;
+    /** Home has been on screen since this process started, which at boot means since the TV came on. */
+    static boolean homeShown;
 
     @Override
     public void onReceive(Context context, Intent intent) {
@@ -25,6 +30,7 @@ public final class BootHomeReceiver extends BroadcastReceiver {
         PendingResult pending = goAsync();
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             try {
+                if (homeShown) return;
                 app.startActivity(new Intent(app, MainActivity.class)
                         .setAction(Intent.ACTION_MAIN)
                         .addCategory(Intent.CATEGORY_HOME)
