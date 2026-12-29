@@ -34,6 +34,8 @@ import androidx.media3.exoplayer.rtsp.RtspMediaSource;
 final class CameraTile {
     private static final String TAG = "CameraTile";
     private static final long RETRY_MS = 5000;
+    /** A stream normally shows its first picture within 3 seconds; after this long without one, connect again. */
+    private static final long FIRST_FRAME_MS = 10_000;
 
     private final Context context;
     private final Uri uri;
@@ -41,6 +43,7 @@ final class CameraTile {
     private final SurfaceView video;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable retry = this::play;
+    private final Runnable noPicture = this::noPicture;
     private final GradientDrawable ring;
     private ExoPlayer player;
     private boolean started;
@@ -92,6 +95,13 @@ final class CameraTile {
         lp.topMargin = Math.round(125 * density);
         lp.setMarginEnd(Math.round(57 * density));
         root.addView(frame, lp);
+    }
+
+    /** The decoder can stall without an error, for one when another player still held it: nothing else would retry. */
+    private void noPicture() {
+        if (!started || player == null) return;
+        Log.w(TAG, "no picture after " + FIRST_FRAME_MS / 1000 + " s, connecting again");
+        play();
     }
 
     void start() {
@@ -204,6 +214,7 @@ final class CameraTile {
             @Override
             public void onRenderedFirstFrame() {
                 Log.i(TAG, "first frame");
+                handler.removeCallbacks(noPicture);
                 hasPicture = true;
                 updateShown();
             }
@@ -229,9 +240,11 @@ final class CameraTile {
                 .createMediaSource(MediaItem.fromUri(uri)));
         player.prepare();
         player.setPlayWhenReady(true);
+        handler.postDelayed(noPicture, FIRST_FRAME_MS);
     }
 
     private void release() {
+        handler.removeCallbacks(noPicture);
         if (player == null) return;
         player.release();
         player = null;
